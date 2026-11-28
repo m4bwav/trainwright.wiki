@@ -1,6 +1,6 @@
 # trainwright
 
-trainwright is a Claude Code plugin for training your own models on a local GPU: image and video LoRAs (ai-toolkit, musubi-tuner, kohya), voice fine-tunes (VoxCPM) and small LLM fine-tunes (Unsloth, TRL QLoRA). Each run is kept as a JSON recipe you can rerun and compare.
+trainwright is an agent plugin (Claude Code, Copilot, Codex, Cursor, Gemini CLI) for training your own models on a local GPU: image and video LoRAs (ai-toolkit, musubi-tuner, kohya), voice fine-tunes (VoxCPM) and small LLM fine-tunes (Unsloth, TRL QLoRA). Each run is kept as a JSON recipe you can rerun and compare.
 
 The plugin is one skill and one script, `skills/trainwright/scripts/tw.py`. The script needs Python 3.9 or later and nothing outside the standard library; trainers run as subprocesses. Every verb prints JSON, and exit code 2 means a gate refused.
 

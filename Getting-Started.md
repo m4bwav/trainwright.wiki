@@ -5,7 +5,7 @@ claude plugin marketplace add m4bwav/trainwright
 claude plugin install trainwright@trainwright
 ```
 
-Then ask Claude Code things like "train a style LoRA on this folder" or "redo that training run exactly", and the skill drives `tw.py`. You can also run the script yourself, as below. The walk-through was run on Windows with Python 3.14 against a stand-in base file and a two-image dataset; the training itself was not run (no trainer was installed for the test).
+Then ask your agent things like "train a style LoRA on this folder" or "redo that training run exactly", and the skill drives `tw.py`. You can also run the script yourself, as below. The walk-through was run on Windows with Python 3.14 against a stand-in base file and a two-image dataset; the training itself was not run (no trainer was installed for the test).
 
 ## Private settings
 
