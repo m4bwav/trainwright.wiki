@@ -1,3 +1,12 @@
+New to this? Do these in order, skipping any you already have.
+
+1. Python 3.9 or later, for `tw.py`. Skip if `python --version` prints 3.9 or later; otherwise see [Install Python](Install-Python).
+2. To train for real: an NVIDIA card with a current driver, [Git](Install-Git), and a trainer, today [ai-toolkit](Install-AI-Toolkit). Recipes, hashes, gates and dry runs work without them.
+3. Optional, for small LLMs only: [Ollama](Install-Ollama), to load the result.
+4. The plugin, as in [Install](#install) below.
+
+Stuck? See [Troubleshooting](Troubleshooting).
+
 ## Install
 
 ```sh

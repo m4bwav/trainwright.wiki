@@ -1,8 +1,16 @@
 [Home](Home)
 
-Using it
+Setup
 
 - [Getting started](Getting-Started)
+- [Install Python](Install-Python)
+- [Install Git](Install-Git)
+- [Install ai-toolkit](Install-AI-Toolkit)
+- [Install Ollama](Install-Ollama)
+- [Troubleshooting](Troubleshooting)
+
+Using it
+
 - [Commands](Commands)
 - [Recipe format](Recipe-Format)
 - [Gates](Gates)
