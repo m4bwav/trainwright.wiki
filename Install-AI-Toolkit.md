@@ -1,11 +1,11 @@
-trainwright writes the training config and runs the trainer, but the training itself is done by a separate program. **ai-toolkit** (by Ostris, MIT licensed) is the one trainwright has proven on a real run, for image LoRAs; musubi-tuner, kohya, Unsloth and VoxCPM are mapped but not yet proven, so set them up from their own guides and dry-run first. You can write recipes, hash datasets and run `check` without any trainer.
+trainwright writes the training config and runs the trainer, but the training itself is done by a separate program. **ai-toolkit** (by Ostris, MIT licensed) is the one trainwright writes a ready config for. musubi-tuner, kohya, Unsloth, TRL and VoxCPM are set up from their own guides and started with `tw.py run <recipe> -- <command>` ([Commands](Commands#run)). You can write recipes, hash datasets and run `check` without any trainer.
 
 ## What you need first
 
 - **An NVIDIA graphics card.** ai-toolkit trains on NVIDIA cards with CUDA. How much memory the card needs depends on the model: the image LoRA runs here used a 16 GB RTX 5060 Ti. Cards with less memory may work on smaller models or with low-memory settings, not tested here. A Mac (Apple Silicon) is experimental upstream and not tested here; AMD cards are not supported by the steps below.
 - **A current NVIDIA driver.** Check with `nvidia-smi` (below). If it is missing or old, get the driver for your card from <https://www.nvidia.com/en-us/drivers/> and restart. You do not install CUDA itself: the PyTorch download below brings what it needs.
 - **[Git](Install-Git)** and **[Python](Install-Python)**: ai-toolkit wants Python 3.10 or later, 3.12 recommended (the trainwright script alone is happy with 3.9).
-- **Disk space.** trainwright's disk gate refuses a run with less than 100 GB free by default (`disk_floor_gb` in `hosts.json`). Base models alone are tens of gigabytes.
+- **Disk space.** trainwright's disk gate refuses a run with less than 20 GB free by default (`disk_floor_gb` in `hosts.json`). Base models alone are tens of gigabytes.
 
 ## Check the card
 
@@ -13,6 +13,7 @@ trainwright writes the training config and runs the trainer, but the training it
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 ```
 
+<!-- outputs: skip (each computer prints its own) -->
 ```text
 name, driver_version, memory.total [MiB]
 NVIDIA GeForce RTX 5060 Ti, 621.47, 16311 MiB
@@ -59,6 +60,7 @@ With the environment active, ask PyTorch whether it sees the card:
 python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
 
+<!-- outputs: skip (each computer prints its own) -->
 ```text
 2.13.0+cu130 True NVIDIA GeForce RTX 5060 Ti
 ```
@@ -76,26 +78,25 @@ trainwright reads trainer locations from `hosts.json` in the folder named by `TR
 On Linux and macOS the Python is `venv/bin/python`. Then a dry run shows the command trainwright would start, and starts nothing:
 
 ```sh
-python tw.py run demo.recipe.json demo.ai-toolkit.yaml --dry
+python tw.py run my-style.recipe.json my-style.ai-toolkit.yaml --dry
 ```
 
 ```text
 {
  "ok": true,
- "dry": true,
- "would_run": [
-  "D:/AI/ai-toolkit/venv/Scripts/python.exe",
-  "D:/AI/ai-toolkit/run.py",
-  "C:\\...\\demo.ai-toolkit.yaml"
- ],
  "fail": [],
  "warn": [],
- "note": "dry run: set config.steps to a few steps in a copy and run that as the smoke test"
+ "dry": true,
+ "would_run": [
+  "/opt/ai-toolkit/venv/bin/python",
+  "/opt/ai-toolkit/run.py",
+  "<tmp>\\my-style.ai-toolkit.yaml"
+ ]
 }
 ```
 
-That ran on 2026-12-06 with a stand-in recipe and `disk_floor_gb` set to 1; the config path is shortened.
+That comes from the walk-through on [Getting started](Getting-Started), whose `hosts.json` names a made-up Linux path. Yours shows the two paths you wrote.
 
 ## Models
 
-ai-toolkit downloads the base model the config names the first time it trains, often from Hugging Face. Some bases need you to accept a licence on Hugging Face and log in first (`huggingface-cli login`); check the base's licence before training, since trainwright's licence gate carries it into the recipe.
+ai-toolkit downloads the base model the config names the first time it trains, often from Hugging Face. Some bases need you to accept a licence on Hugging Face and log in first (`hf auth login`); check the base's licence before training, since trainwright's licence gate carries it into the recipe.

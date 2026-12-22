@@ -12,8 +12,10 @@ Setup
 Using it
 
 - [Commands](Commands)
+- [Comparing runs](Comparing-Runs)
 - [Recipe format](Recipe-Format)
 - [Gates](Gates)
+- [ComfyUI queue](ComfyUI-Queue)
 - [FAQ](FAQ)
 - [Known issues](Known-Issues)
 

@@ -1,4 +1,4 @@
-**Ollama is optional.** trainwright uses it at the very end of an LLM fine-tune, to load the GGUF file with `ollama create` and try it with `ollama run`. Image, video and voice training never touch it. The GGUF step itself also needs llama.cpp, described in the skill's [ship reference](https://github.com/m4bwav/trainwright/blob/main/skills/trainwright/references/ship.md) and not yet run end to end.
+**Ollama is optional.** trainwright uses it at the very end of an LLM fine-tune, to load the GGUF file with `ollama create` and try it with `ollama run`. Image, video and voice training never touch it. The GGUF step itself also needs llama.cpp, described in the skill's [ship reference](https://github.com/m4bwav/trainwright/blob/main/skills/trainwright/references/ship.md) and not yet run end to end. Merge a LoRA into its base before that: since 0.34.1 Ollama takes no adapters. Merge a LoRA into its base before that: since 0.34.1 Ollama takes no adapters.
 
 ## Do you already have it?
 
@@ -39,6 +39,7 @@ Not tested on Linux. The official guide at <https://docs.ollama.com/linux>, read
 ollama --version
 ```
 
+<!-- outputs: skip (each computer prints its own) -->
 ```text
 ollama version is 0.40.19
 ```

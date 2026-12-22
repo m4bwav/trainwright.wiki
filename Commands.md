@@ -1,4 +1,10 @@
-Every verb prints one JSON object. Exit codes: 0 success, 1 a usage error (`new` with a bad kind or an existing file, `rerun` onto an existing recipe), 2 a gate refused or `leak` found something. Outputs below were run on Windows; paths under the temporary test folder are shown as `<tmp>`.
+Every verb prints one JSON object. Exit codes:
+
+- 0: done.
+- 1: wrong use or input that cannot be read (an unknown kind, an existing file, broken JSON). `slices` also exits 1 when it finds a weak value.
+- 2: a gate refused, or `leak` found something. The reasons are listed under `fail` or `hits`.
+
+The outputs below come from 0.6.0 on Windows, with a stand-in base file, two pictures and a small script in place of a trainer. The temporary folder is shown as `<tmp>`.
 
 ## new
 
@@ -24,7 +30,7 @@ python tw.py new audio x
 ```text
 {
  "ok": false,
- "error": "kind must be one of ('image-lora', 'video-lora', 'voice', 'llm')"
+ "error": "kind must be one of image-lora, video-lora, voice, llm"
 }
 ```
 
@@ -32,23 +38,41 @@ The defaults per kind are on [Recipe format](Recipe-Format).
 
 ## hash
 
-`tw.py hash <path> [--manifest] [--source TEXT]`
+`tw.py hash <path> [--manifest] [--source TEXT] [--into RECIPE]`
 
-Without `--manifest`, the sha256 of one file:
+Without `--manifest`: the sha256 of one file, or one hash for a whole model folder. `--into` writes the path and the hash into the recipe.
 
 ```sh
-python tw.py hash base.safetensors
+python tw.py hash base.safetensors --into my-style.recipe.json
 ```
 
 ```text
 {
  "ok": true,
  "file": "base.safetensors",
- "sha256": "c2f1b96774221247cf2d2908709b53940b2a4c4b23ccc3c9dfad40f74a75c9b9"
+ "sha256": "c2f1b96774221247cf2d2908709b53940b2a4c4b23ccc3c9dfad40f74a75c9b9",
+ "filled": "base.path, base.sha256"
 }
 ```
 
-With `--manifest`, every file under the folder with one of these extensions, sorted: `.png .jpg .jpeg .webp .wav .flac .mp3 .mp4 .txt .jsonl`. Caption `.txt` files are included. `--source` is written into each item; `check` fails an item with no source.
+With `--manifest`: every picture, video, sound and caption file under the folder, subfolders included, with its hash. `--source` says where the files come from, and `check` fails a file without a source. Give `--into` and the list goes into the recipe; a source you wrote by hand for a single file stays.
+
+```sh
+python tw.py hash datasets/my-style --manifest --source "own photos" --into my-style.recipe.json
+```
+
+```text
+{
+ "ok": true,
+ "root": "datasets\\my-style",
+ "count": 4,
+ "left_out": [],
+ "filled": "dataset.root, dataset.items",
+ "without_source": 0
+}
+```
+
+`left_out` names files a trainer would not read. Without `--into` the list itself is printed:
 
 ```sh
 python tw.py hash datasets/my-style --manifest --source "own photos"
@@ -59,6 +83,7 @@ python tw.py hash datasets/my-style --manifest --source "own photos"
  "ok": true,
  "root": "datasets\\my-style",
  "count": 4,
+ "left_out": [],
  "items": [
   {
    "file": "img1.png",
@@ -84,22 +109,107 @@ python tw.py hash datasets/my-style --manifest --source "own photos"
 }
 ```
 
-`root` is printed as given on the command line, in the operating system's path form.
-
 ## check
 
 `tw.py check <recipe> [--shallow]`
 
-Runs the [gates](Gates). `--shallow` leaves out the dataset hash comparison, the GPU probe and the disk floor.
+Runs the [gates](Gates). `--shallow` leaves out what reads files or the machine: the base and dataset files, the GPU and the free disk space.
 
 ## config
 
 `tw.py config <recipe> [--trainer T] [--out FILE]`
 
-For `ai-toolkit` (the only trainer marked `proven_on_real_trainer: true` in 0.1.0) it writes a YAML job next to the recipe, named `<recipe without .json>.yaml`. For any other trainer it writes a neutral JSON of the settings (`trainer`, `base`, `dataset` and the `config` fields) and says the mapping is unproven:
+For ai-toolkit it writes the trainer's own YAML file next to the recipe:
 
 ```sh
-python tw.py config my-style.recipe.json --trainer kohya --out my-style.kohya.json
+python tw.py config my-style.recipe.json
+```
+
+```text
+{
+ "ok": true,
+ "trainer": "ai-toolkit",
+ "config": "my-style.ai-toolkit.yaml",
+ "proven_on_real_trainer": true,
+ "chosen": {
+  "quant": "qfloat8",
+  "quant_te": "qfloat8",
+  "noise_scheduler": "flowmatch",
+  "timestep_type": "weighted"
+ }
+}
+```
+
+`chosen` lists the settings the recipe had left open. They are ai-toolkit's own defaults for this model, and they go into the recipe too, so the recipe stays the whole record. The file for that recipe:
+
+```yaml
+job: "extension"
+config:
+  name: "my-style"
+  process:
+    - type: "sd_trainer"
+      training_folder: "<tmp>/output"
+      training_seed: 42
+      device: "cuda:0"
+      trigger_word: "mystyle"
+      network:
+        type: "lora"
+        linear: 16
+        linear_alpha: 16
+      save:
+        dtype: "float16"
+        save_every: 100
+        max_step_saves_to_keep: 50
+      datasets:
+        - folder_path: "<tmp>/datasets/my-style"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          resolution:
+            - 1024
+      train:
+        batch_size: 1
+        steps: 1000
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 0.0001
+        dtype: "bf16"
+        disable_sampling: false
+        timestep_type: "weighted"
+      model:
+        name_or_path: "<tmp>/base.safetensors"
+        quantize: true
+        qtype: "qfloat8"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: true
+        arch: "zimage"
+      sample:
+        sampler: "flowmatch"
+        sample_every: 100
+        width: 1024
+        height: 1024
+        seed: 42
+        walk_seed: false
+        sample_steps: 25
+        guidance_scale: 4.0
+        prompts:
+          - "a photo"
+meta:
+  name: "my-style"
+  version: "1.0"
+  trainwright_recipe: true
+```
+
+Any other ai-toolkit setting goes into `config.extra` in the recipe ([Recipe format](Recipe-Format#settings-a-recipe-may-add)). Do not edit the YAML by hand: `run` warns when it differs from the recipe.
+
+The other trainers do not read a recipe. For them `config` lists the settings, and the skill's reference pages say which flag each one becomes:
+
+```sh
+python tw.py config my-style.recipe.json --trainer kohya
 ```
 
 ```text
@@ -108,100 +218,152 @@ python tw.py config my-style.recipe.json --trainer kohya --out my-style.kohya.js
  "trainer": "kohya",
  "config": "my-style.kohya.json",
  "proven_on_real_trainer": false,
- "note": "unproven mapping: run a dry run of a few steps before trusting it"
+ "note": "a list of settings, not a file kohya reads: map them with references/image.md, smoke-test a few steps, start it with tw.py run <recipe> -- <command>"
 }
 ```
 
-Always pass `--out` for these trainers in 0.1.0: see [Known issues](Known-Issues).
-
-The ai-toolkit job keeps every `save_every` step (up to 50 saves), samples at the same interval with the recipe's seed, trains the UNet only with adamw8bit in bf16, and uses the first six `eval.sheet` prompts as samples ("a photo" when the sheet is empty).
-
 ## run
 
-`tw.py run <recipe> <config> [--dry] [--steps N]`
+`tw.py run <recipe> <config> [--dry]` starts ai-toolkit. `tw.py run <recipe> -- <command ...>` starts any other trainer.
 
-Looks the recipe's trainer up in `hosts.json` and starts `<python> <entry> <config>` from the entry script's folder. Without `--dry` it refuses on any failed gate. The run's log goes to `<recipe>.log`, and the recipe gains a `runs` entry with start, end, exit code and log path.
+Both run the full gates first and refuse when one fails. The trainer's output goes to `<recipe>.log`. Command, log, start, end, exit code, the hash of the config file and the commit of the trainer go into the recipe's `runs`.
 
-<!-- outputs: skip (the warn line depends on the machine's GPU at the time of the run) -->
+`--dry` shows the command and starts nothing:
+
+```sh
+python tw.py run my-style.recipe.json my-style.ai-toolkit.yaml --dry
+```
+
 ```text
 {
  "ok": true,
+ "fail": [],
+ "warn": [],
  "dry": true,
  "would_run": [
   "/opt/ai-toolkit/venv/bin/python",
   "/opt/ai-toolkit/run.py",
   "<tmp>\\my-style.ai-toolkit.yaml"
- ],
- "fail": [],
- "warn": [
-  "GPU busy (0% load, 11594 MB): queue behind it, never stop the other job"
- ],
- "note": "dry run: set config.steps to a few steps in a copy and run that as the smoke test"
+ ]
 }
 ```
 
-A trainer missing from `hosts.json` fails with `no install for trainer '<name>' in <home>/hosts.json (trainers.<name>.python and .entry)`.
-
-## record
-
-`tw.py record <recipe> [--score k=v ...] [--pick NAME] [--files FILE ...]`
-
-A score that looks like a number is stored as one; anything else is kept as text. `--files` stores each file with its sha256. `still_missing` lists `picked` and `scores` while they are empty.
-
-## rerun
-
-`tw.py rerun <recipe> <new-name>`
-
-Writes `<new-name>.recipe.json` beside the old one with the same base, dataset, config and seed, empty `runs`, scores and pick, an output folder that is a sibling of the old one under the new name, and a `rerun_of` link. Then it runs the gates on the copy.
+ai-toolkit's Python and `run.py` come from `hosts.json` ([Install ai-toolkit](Install-AI-Toolkit#tell-trainwright-where-it-is)). With a command of your own, here a stand-in script:
 
 ```sh
-python tw.py rerun my-style.recipe.json my-style-r2
-```
-
-The output repeats `check`'s result for the new recipe and adds `"note": "same seed, config and dataset hashes; compare with tw.py diff after the run"`.
-
-## diff
-
-`tw.py diff <a> <b>`
-
-Compares two recipes field by field, leaving out `name`, `runs`, `output`, `rerun_of` and the scores and pick, and lists the scores side by side. Here the rerun's learning rate was halved:
-
-```sh
-python tw.py diff my-style.recipe.json my-style-r2.recipe.json
+python tw.py run my-style.recipe.json -- python train.py output/my-style/my-style.safetensors 42
 ```
 
 ```text
 {
  "ok": true,
- "same_recipe": false,
- "recipe_differences": {
-  "config.lr": [
-   0.0001,
-   5e-05
-  ]
- },
- "scores": {
-  "note": [
-   "best at 300",
-   null
+ "run": {
+  "started": "2026-12-22T11:52:04",
+  "cmd": [
+   "python",
+   "train.py",
+   "output/my-style/my-style.safetensors",
+   "42"
   ],
-  "style_match": [
-   0.82,
-   null
-  ]
- }
+  "steps": 1000,
+  "log": "my-style.recipe.log",
+  "ended": "2026-12-22T11:52:05",
+  "exit": 0
+ },
+ "warn": []
 }
 ```
+
+`run` has no `--steps`: a smoke run is a copy of the recipe, made with `rerun --steps`.
+
+## rerun
+
+`tw.py rerun <recipe> <new-name> [--steps N]`
+
+Writes `<new-name>.recipe.json` beside the old one, with the same base, dataset, config and seed, no runs, scores or pick, and an output folder of its own. `rerun_of` points back to the first recipe. Then the gates run on the copy.
+
+```sh
+python tw.py rerun my-style.recipe.json my-style-r2
+```
+
+```text
+{
+ "ok": true,
+ "recipe": "my-style-r2.recipe.json",
+ "fail": [],
+ "warn": [],
+ "note": "same seed, config and dataset hashes; compare with tw.py diff after the run"
+}
+```
+
+With `--steps` the copy trains only that many steps. Use it to prove a new setup before the long run:
+
+```sh
+python tw.py rerun my-style.recipe.json my-style-smoke --steps 5
+```
+
+```text
+{
+ "ok": true,
+ "recipe": "my-style-smoke.recipe.json",
+ "fail": [],
+ "warn": [],
+ "note": "a copy that trains 5 steps: tw.py config and tw.py run it to prove the setup"
+}
+```
+
+## record
+
+`tw.py record <recipe> [--score name=value ...] [--pick NAME] [--files FILE ...] [--vocab N]`
+
+A score that looks like a number is stored as one, anything else as text; `nan` and `inf` are refused. `--files` stores each file with its hash. `still_missing` lists `picked` and `scores` while they are empty.
+
+```sh
+python tw.py record my-style.recipe.json --score style_match=0.82 --score "note=best at 300" --pick step_300 --files output/my-style/my-style.safetensors
+```
+
+```text
+{
+ "ok": true,
+ "recipe": "my-style.recipe.json",
+ "still_missing": [],
+ "warn": []
+}
+```
+
+For a language model, give the size of the vocabulary once. `record` then warns when the loss is no better than guessing:
+
+```sh
+python tw.py record my-style-r3.recipe.json --score eval_loss=10.9 --vocab 65536
+```
+
+```text
+{
+ "ok": true,
+ "recipe": "my-style-r3.recipe.json",
+ "still_missing": [
+  "picked"
+ ],
+ "warn": [
+  "LOSS-AT-CHANCE: eval_loss 10.9 >= 0.9 x ln(65536) = 9.98; nothing learned, or labels or template broken"
+ ]
+}
+```
+
+## diff, compare, slices, shrink
+
+These four compare runs and results, and have a page of their own: [Comparing runs](Comparing-Runs).
 
 ## leak
 
 `tw.py leak [--root DIR] [--allow-no-terms]`
 
-Scans the files git tracks under `DIR` (every file when it is not a git repository) and reports:
+Scans the files git tracks under `DIR` (every file when it is no git repository) before you publish it, and reports:
 
-- any file with a weights or media extension (`.safetensors .gguf .ckpt .pt .bin .wav .mp3 .flac .png .jpg .jpeg .webp .mp4 .mov`), except under `.github/images/`;
-- any IPv4 address other than 127.0.0.1 and 0.0.0.0;
-- any term from `leak-terms.txt`, by its line number only, so the report never prints the term.
+- weights and media files, except pictures under `.github/images/` and `.claude-plugin/`;
+- IPv4 addresses other than 127.0.0.1 and 0.0.0.0;
+- a home folder with a user name in it;
+- any term from your `leak-terms.txt`, by its line number only, so that the report never prints the term.
 
 ```sh
 python tw.py leak --root repo
@@ -210,6 +372,7 @@ python tw.py leak --root repo
 ```text
 {
  "ok": false,
+ "files": 2,
  "terms_from": "<tmp>\\home\\leak-terms.txt",
  "hits": [
   {
@@ -224,7 +387,7 @@ python tw.py leak --root repo
 }
 ```
 
-With no `leak-terms.txt` it refuses rather than pass:
+Without a term list it refuses instead of passing:
 
 ```text
 {
@@ -235,4 +398,4 @@ With no `leak-terms.txt` it refuses rather than pass:
 }
 ```
 
-`--allow-no-terms` runs the media and address checks without a term list.
+`--allow-no-terms` runs the other checks without a list.

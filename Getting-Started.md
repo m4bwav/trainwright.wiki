@@ -1,7 +1,7 @@
 New to this? Do these in order, skipping any you already have.
 
 1. Python 3.9 or later, for `tw.py`. Skip if `python --version` prints 3.9 or later; otherwise see [Install Python](Install-Python).
-2. To train for real: an NVIDIA card with a current driver, [Git](Install-Git), and a trainer, today [ai-toolkit](Install-AI-Toolkit). Recipes, hashes, gates and dry runs work without them.
+2. To train for real: an NVIDIA card with a current driver, [Git](Install-Git), and a trainer such as [ai-toolkit](Install-AI-Toolkit). Recipes, hashes, gates and dry runs work without them.
 3. Optional, for small LLMs only: [Ollama](Install-Ollama), to load the result.
 4. The plugin, as in [Install](#install) below.
 
@@ -14,13 +14,13 @@ claude plugin marketplace add m4bwav/trainwright
 claude plugin install trainwright@trainwright
 ```
 
-Then ask your agent things like "train a style LoRA on this folder" or "redo that training run exactly", and the skill drives `tw.py`. You can also run the script yourself, as below. The walk-through was run on Windows with Python 3.14 against a stand-in base file and a two-image dataset; the training itself was not run (no trainer was installed for the test).
+Then ask your agent things like "train a style LoRA on this folder" or "redo that training run exactly", and the skill drives `tw.py`. You can also run the script yourself, as below. This walk-through was run with 0.6.0 on Windows and Python 3.14, against a stand-in base file and two pictures. No trainer ran in it.
 
 ## Private settings
 
 Facts about your machine live outside the repository, in the folder named by `TRAINWRIGHT_HOME` (default `~/.trainwright`):
 
-- `hosts.json`: `disk_floor_gb` (default 100) and `trainers.<name>.python` and `.entry` for each trainer `run` may start.
+- `hosts.json`: where ai-toolkit is (`trainers.ai-toolkit.python` and `.entry`) and how much disk space must stay free (`disk_floor_gb`, default 20). Two lists are optional: `banned_for_sale`, bases you never sell with, and `avoid_bases`, bases you would rather not use.
 - `leak-terms.txt`: one private term per line, for `tw.py leak`.
 
 The walk-through used this `hosts.json`:
@@ -29,7 +29,7 @@ The walk-through used this `hosts.json`:
 {"disk_floor_gb": 1, "trainers": {"ai-toolkit": {"python": "/opt/ai-toolkit/venv/bin/python", "entry": "/opt/ai-toolkit/run.py"}}}
 ```
 
-## 1. A recipe skeleton
+## 1. A recipe
 
 ```sh
 python tw.py new image-lora my-style
@@ -39,11 +39,11 @@ python tw.py new image-lora my-style
 {
  "ok": true,
  "recipe": "my-style.recipe.json",
- "next": "fill base, dataset, then tw.py check"
+ "next": "write use, base.name, base.licence, base.arch and output.dir (<folder>/<name>); tw.py hash --into fills base and dataset; then tw.py check"
 }
 ```
 
-A fresh skeleton fails `check` until the base and dataset are filled in:
+A fresh recipe fails `check`, and the messages say what is missing:
 
 ```sh
 python tw.py check my-style.recipe.json --shallow
@@ -56,23 +56,36 @@ python tw.py check my-style.recipe.json --shallow
   "base.name is empty",
   "base.path is empty",
   "base.licence is empty",
-  "base.sha256 is empty (tw.py hash <file>)",
-  "dataset.items is empty (tw.py hash --manifest <folder> fills it)"
+  "base.sha256 is empty (tw.py hash <file or folder> --into <recipe>; for a Hugging Face id write the commit into base.revision)",
+  "dataset.items is empty (tw.py hash <folder> --manifest --source \"<where from>\" --into <recipe> fills it)",
+  "output.dir is empty: write <folder>/<name>. Without it the trainer uses its own default folder, where an older run of this name would be resumed"
  ],
- "warn": []
+ "warn": [
+  "dataset.licence is empty: the run stays personal until it says what the data allows",
+  "base.arch is empty: ai-toolkit then loads the base as SD 1.5; write zimage, flux2_klein_4b, sdxl ... (references/image.md)"
+ ]
 }
 ```
 
-## 2. Hash the base and the dataset
+## 2. Hash the base and the pictures
 
 ```sh
-python tw.py hash base.safetensors
-python tw.py hash datasets/my-style --manifest --source "own photos"
+python tw.py hash base.safetensors --into my-style.recipe.json
+python tw.py hash datasets/my-style --manifest --source "own photos" --into my-style.recipe.json
 ```
 
-Copy the base hash into `base.sha256` and the manifest's `items` into `dataset.items`, set `dataset.root`, `base.name`, `base.path` and `base.licence`, and pick an empty `output.dir`. The output of both commands is on the [Commands](Commands#hash) page.
+`--into` writes path and hashes into the recipe. Both outputs are on [Commands](Commands#hash).
 
-## 3. Check, then write the trainer config
+## 3. Fill in the rest by hand
+
+Open `my-style.recipe.json` and write:
+
+- `use`: `personal`, `sellable` or `public-release`. The licence gate depends on it.
+- `base.name`, `base.licence` and `base.arch`. For Z-Image that is `Z-Image`, `apache-2.0` and `zimage`; more names are in the skill's [image page](https://github.com/m4bwav/trainwright/blob/main/skills/trainwright/references/image.md).
+- `dataset.licence`: `own` for your own pictures, else the licence they came under.
+- `output.dir`: a folder that ends in the name of the run, `output/my-style`.
+
+A dataset of a real person also needs `dataset.subject` and `dataset.consent` ([Gates](Gates#consent)).
 
 ```sh
 python tw.py check my-style.recipe.json --shallow
@@ -86,42 +99,31 @@ python tw.py check my-style.recipe.json --shallow
 }
 ```
 
-```sh
-python tw.py config my-style.recipe.json --trainer ai-toolkit
-```
-
-```text
-{
- "ok": true,
- "trainer": "ai-toolkit",
- "config": "my-style.ai-toolkit.yaml",
- "proven_on_real_trainer": true,
- "note": null
-}
-```
-
-## 4. Dry run
+## 4. Write the trainer's config and try it
 
 ```sh
+python tw.py config my-style.recipe.json
 python tw.py run my-style.recipe.json my-style.ai-toolkit.yaml --dry
 ```
 
-The dry run prints the command it would start (the trainer's Python, its entry script and the config) along with the gate results, and starts nothing. Its full output is on the [Commands](Commands#run) page. A real run without `--dry` refuses when any gate fails, writes the trainer's output to `my-style.recipe.log` and appends the run to the recipe's `runs` list.
+`config` writes `my-style.ai-toolkit.yaml` and tells which settings it chose. The dry run prints the command it would start, and starts nothing. Both outputs are on [Commands](Commands#config).
 
-The skill's advice before a long run: a smoke run of a few steps on a copy of the recipe with a small `config.steps`, then the real run.
-
-## 5. Pick and record
+Before a run of hours, train a few steps in a copy:
 
 ```sh
-python tw.py record my-style.recipe.json --score style_match=0.82 --score "note=best at 300" --pick step_300 --files output/my-style/step_100.safetensors
+python tw.py rerun my-style.recipe.json my-style-smoke --steps 5
+python tw.py config my-style-smoke.recipe.json
+python tw.py run my-style-smoke.recipe.json my-style-smoke.ai-toolkit.yaml
 ```
 
-```text
-{
- "ok": true,
- "recipe": "my-style.recipe.json",
- "still_missing": []
-}
+Then start the real one the same way. `run` refuses when a gate fails, writes the trainer's output to `my-style.recipe.log` and adds the run to the recipe.
+
+## 5. Pick a checkpoint and record it
+
+The trainer saves every 100 steps. Render the same prompts with each saved step and with the base alone, and pick by eye: the best one is often early. Then write it down:
+
+```sh
+python tw.py record my-style.recipe.json --score style_match=0.82 --score "note=best at 300" --pick step_300 --files output/my-style/my-style.safetensors
 ```
 
-Next: [Commands](Commands) for `rerun`, `diff` and `leak`.
+Next: [Comparing runs](Comparing-Runs), or [Commands](Commands) for the rest.

@@ -1,30 +1,15 @@
-## config overwrites the recipe for trainers other than ai-toolkit (0.1.0, fixed in 0.1.1)
+## Runs made before 0.6.0 had no fixed seed
 
-Fixed in 0.1.1: configs are now named `<name>.<trainer>.yaml` or `.json`, and `config` refuses to write over the recipe.
-`tw.py config <name>.recipe.json --trainer kohya` without `--out` names its output `<name>.recipe.kohya`, then swaps the suffix for `.json`, which gives back `<name>.recipe.json`: the recipe is replaced by the trainer settings. The same happens for musubi-tuner, voxcpm, unsloth and trl, and for a recipe whose default trainer is one of those.
+Up to 0.5.1, `config` wrote the seed under a key that ai-toolkit does not read. Two runs of one recipe were two different runs. See [Versions and upgrading](Versions-and-Upgrading#to-060).
 
-```sh
-python tw.py config copy.recipe.json --trainer kohya
-```
+## No finished LLM fine-tune yet
 
-```text
-{
- "ok": true,
- "trainer": "kohya",
- "config": "copy.recipe.json",
- "proven_on_real_trainer": false,
- "note": "unproven mapping: run a dry run of a few steps before trusting it"
-}
-```
+The way from a fine-tune to Ollama (merge, convert to GGUF, quantize, `ollama create`) was checked against the source of llama.cpp and Ollama, but no model has gone all the way here.
 
-Afterwards the file's top-level keys were:
+## compare prints 0.0 for a very small p
 
-```text
-trainer, base, dataset, rank, alpha, lr, steps, batch, resolution, save_every, seed, quant, low_vram, trigger
-```
+`p` is rounded to six digits. `0.0` means "smaller than 0.0000005", not zero.
 
-Workaround: always pass `--out`, for example `--out my-style.kohya.json`.
+## A gate does not read a licence
 
-## README examples use other file names
-
-The README's quick start runs `check my-style.json` and `run my-style.json my-style.yaml`, but `new` writes `my-style.recipe.json` and `config` writes `my-style.ai-toolkit.yaml`. Use the names the commands print.
+It knows the terms of common bases as they were on 2026-12-22 and compares names. A base under another name, or a licence that changed since, needs your own eyes.

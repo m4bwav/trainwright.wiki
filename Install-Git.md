@@ -43,6 +43,7 @@ sudo apt install git
 git --version
 ```
 
+<!-- outputs: skip (each computer prints its own) -->
 ```text
 git version 2.55.0.windows.3
 ```
