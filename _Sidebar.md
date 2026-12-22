@@ -12,6 +12,7 @@ Setup
 Using it
 
 - [Commands](Commands)
+- [Command list](Command-List)
 - [Comparing runs](Comparing-Runs)
 - [Recipe format](Recipe-Format)
 - [Gates](Gates)
