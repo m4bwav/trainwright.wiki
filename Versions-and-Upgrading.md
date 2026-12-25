@@ -1,5 +1,7 @@
 | version | date | what changed |
 |---|---|---|
+| 0.7.0 | 2026-12-25 | `merge`: several LoRAs in one file ([Merging LoRAs](Merging-LoRAs)) |
+| 0.6.1 | 2026-12-22 | `--help` explains every command |
 | 0.6.0 | 2026-12-22 | A rerun is the same run: the seed reaches ai-toolkit. Trainer defaults per model, licence gate for common bases, `diff --weights`, `run <recipe> -- <command>`, `hash --into`, `rerun --steps`, `config.extra` |
 | 0.5.1 | 2026-12-12 | `shrink` skips ranks above the source |
 | 0.5.0 | 2026-12-12 | `shrink`: smaller LoRA files |

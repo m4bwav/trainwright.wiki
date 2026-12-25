@@ -14,6 +14,7 @@ Using it
 - [Commands](Commands)
 - [Command list](Command-List)
 - [Comparing runs](Comparing-Runs)
+- [Merging LoRAs](Merging-LoRAs)
 - [Recipe format](Recipe-Format)
 - [Gates](Gates)
 - [ComfyUI queue](ComfyUI-Queue)

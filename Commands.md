@@ -354,6 +354,10 @@ python tw.py record my-style-r3.recipe.json --score eval_loss=10.9 --vocab 65536
 
 These four compare runs and results, and have a page of their own: [Comparing runs](Comparing-Runs).
 
+## merge
+
+Puts several LoRAs of one base into one file: [Merging LoRAs](Merging-LoRAs).
+
 ## leak
 
 `tw.py leak [--root DIR] [--allow-no-terms]`

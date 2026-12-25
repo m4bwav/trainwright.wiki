@@ -1,6 +1,6 @@
 <!-- wikiwright commands: written from the tool's own help. Run the command again instead of editing. -->
 
-Every command of `tw.py` 0.6.1, printed from the tool's own help.
+Every command of `tw.py` 0.7.0, printed from the tool's own help.
 
 | command | what it does |
 |---|---|
@@ -15,6 +15,7 @@ Every command of `tw.py` 0.6.1, printed from the tool's own help.
 | [`compare`](#compare) | two models on the same items: McNemar's test on the per-item results |
 | [`slices`](#slices) | pass rate per attribute value with 95 percent intervals; names the weak ones |
 | [`shrink`](#shrink) | smaller copies of a LoRA by rank, with size and error of each |
+| [`merge`](#merge) | several LoRAs of one base in one file, fitted on measured layer inputs |
 | [`leak`](#leak) | search the tracked files for names and paths that must stay private |
 
 ## new
@@ -242,6 +243,31 @@ options:
   --rank RANK
   --dtype {bf16,fp16,fp32}
   --out OUT
+```
+
+</details>
+
+## merge
+
+Several LoRAs of one base in one file, fitted on measured layer inputs. How to use it: [Merging LoRAs](Merging-LoRAs)
+
+<details><summary>Usage and options</summary>
+
+```text
+usage: tw.py merge [-h] [--inputs INPUTS [INPUTS ...]] [--sum] [--tau TAU]
+                   --out OUT [--dtype {fp32,fp16,bf16}]
+                   loras [loras ...]
+
+positional arguments:
+  loras
+
+options:
+  -h, --help            show this help message and exit
+  --inputs INPUTS [INPUTS ...]
+  --sum
+  --tau TAU
+  --out OUT
+  --dtype {fp32,fp16,bf16}
 ```
 
 </details>

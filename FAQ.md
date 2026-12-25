@@ -33,3 +33,7 @@ ai-toolkit is the one `config` writes a real file for, and the one with a measur
 ## Can it make my LoRA smaller?
 
 Yes, `tw.py shrink` ([Comparing runs](Comparing-Runs#shrink)).
+
+## Can I use two LoRAs at once?
+
+Loading both adds them up, and one can spoil the other. For text models `tw.py merge` writes one file in which both keep most of their effect ([Merging LoRAs](Merging-LoRAs)).
