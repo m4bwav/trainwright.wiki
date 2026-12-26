@@ -1,6 +1,6 @@
 Two LoRAs of one base model, both loaded at strength 1, disturb each other. Each one changes the same layers, and what the first adds also acts on the inputs of the second. With five small classifier LoRAs loaded together, one of them lost nearly everything it had learned. `tw.py merge` (since 0.7.0) writes one LoRA file in which every LoRA keeps most of its own effect.
 
-It works for text models. Image and video LoRAs are not covered yet: nothing here records their layer inputs.
+It works for text models, and since 0.8.0 for [image LoRAs](#image-loras) in ComfyUI. Video LoRAs are not tested.
 
 ## What you need
 
@@ -73,5 +73,29 @@ Measured on 0.5B text models. The figure is the share of its own score that the 
 | 5 by five other authors | 0.79 | 0.86 | 0.93 |
 
 It is not better every time: in one of 26 combinations, and for one LoRA in the last row when it was scored on new items, adding up did slightly better.
+
+## Image LoRAs
+
+Try the free way first: load each LoRA at strength 0.7. Merge when one of them still loses its effect.
+
+1. Copy the folder [`trainwright_nodes`](https://github.com/m4bwav/trainwright/tree/main/skills/trainwright/comfyui/trainwright_nodes) into ComfyUI's `custom_nodes` and restart ComfyUI.
+2. In the workflow you use, put the node "trainwright: record what reaches a LoRA" where the LoRA loader stands. It loads that one LoRA at strength 1.
+3. Run it with 8 prompts of that LoRA's kind. Each run adds an equal share to `output/trainwright/<save_as>.safetensors`; with another number of prompts, set `prompts` on the node to it.
+4. Do the same for every other LoRA, each with its own `save_as`.
+5. `python tw.py merge a.safetensors b.safetensors --inputs x-a.safetensors x-b.safetensors --out both.safetensors`, and load `both.safetensors` at strength 1. Give `--inputs` in the order of the LoRAs: each file names its LoRA, and `merge` refuses a swap.
+
+The recorded files are big, 1.2 GB per LoRA for FLUX.2 klein 4B and 2 GB for 9B. Delete them afterwards.
+
+Measured with five public LoRAs, four test prompts each. The figure is how far the picture is from the one the LoRA makes alone, as a share of the distance with no LoRA. Lower is better.
+
+| LoRA, loaded with the others of its set | added up | added at 0.7 | `merge` |
+|---|---|---|---|
+| klein 4B: sprite sheet | 0.34 | 0.63 | 0.32 |
+| klein 4B: 360 degree panorama | 0.95 | 0.87 | 0.55 |
+| klein 9B: sun direction | 0.48 | 0.31 | 0.39 |
+| klein 9B: character consistency | 0.92 | 0.53 | 0.57 |
+| klein 9B: eyes direction | 0.62 | 0.56 | 0.46 |
+
+The merge beat adding up every time. Against 0.7 it won clearly for the 4B pair only: adding up lost the panorama and 0.7 lost both, while the merged file kept both. For the set of three, 0.7 was as good, and in a second run on new pictures it was a little better. Treat a gap under 0.1 as a tie. The figure misses things: on three faces the turned gaze of the eyes LoRA was mostly gone all three ways, so look at your own pictures.
 
 The method is a version for LoRAs of the one in [CalibFlow](https://arxiv.org/abs/2612.38977), which merges whole models. A licence carries over from every LoRA that goes in.

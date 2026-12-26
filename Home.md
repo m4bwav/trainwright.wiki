@@ -9,7 +9,7 @@ The plugin is one skill and one script, `skills/trainwright/scripts/tw.py`. The 
 - [Getting started](Getting-Started): install the plugin and take a recipe from `new` to a dry run.
 - [Commands](Commands): every `tw.py` verb, its options and its output.
 - [Merging LoRAs](Merging-LoRAs): several LoRAs in one file without one spoiling the other.
-- [Command list](Command-List): every command of `tw.py` 0.7.0 with its options, from the tool's own help.
+- [Command list](Command-List): every command of `tw.py` 0.8.0 with its options, from the tool's own help.
 - [Comparing runs](Comparing-Runs): are two runs the same, is a checkpoint better, where does it fail, how small can it get.
 - [Recipe format](Recipe-Format): the fields of a recipe and the defaults for each kind.
 - [Gates](Gates): what `check` refuses or warns about, licences included.

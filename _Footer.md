@@ -1,1 +1,1 @@
-This wiki describes trainwright 0.7.0 and was last updated on 2026-12-25. The plugin is MIT licensed. Report problems in the [issues](https://github.com/m4bwav/trainwright/issues). The [command list](Command-List) is from 0.6.1.
+This wiki describes trainwright 0.8.0 and was last updated on 2026-12-26. The plugin is MIT licensed. Report problems in the [issues](https://github.com/m4bwav/trainwright/issues).
